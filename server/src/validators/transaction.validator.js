@@ -13,6 +13,7 @@ const transactionSchema = Joi.object({
   occurredAt: Joi.date(),
   notes: Joi.string().allow("", null),
   verified: Joi.boolean(),
+  confidence: Joi.number().min(0).max(1),
 });
 
 const recategorizeSchema = Joi.object({
@@ -20,4 +21,3 @@ const recategorizeSchema = Joi.object({
 });
 
 module.exports = { transactionSchema, recategorizeSchema };
-

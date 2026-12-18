@@ -3,6 +3,7 @@ import * as api from "../lib/api";
 
 interface LearningEntry {
   id: number;
+  ruleId?: string;
   merchant: string;
   aiPrediction: string;
   userCorrection: string | null;
@@ -13,6 +14,14 @@ interface LearningEntry {
   status: "learned" | "predicting" | "pending";
 }
 
+const CORRECTION_CATEGORIES = [
+  "Transport",
+  "Food & Dining",
+  "Bills",
+  "Shopping",
+  "Groceries",
+  "Other",
+];
 
 // Animated flow diagram for a single learning entry
 function LearningFlow({ entry }: { entry: LearningEntry }) {
@@ -148,6 +157,8 @@ export default function AdaptiveLearning() {
   const [learningData, setLearningData] = useState<LearningEntry[]>([]);
   const [selected, setSelected] = useState<LearningEntry | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingRule, setSavingRule] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     async function fetchLearning() {
@@ -155,21 +166,35 @@ export default function AdaptiveLearning() {
       try {
         const res = await api.getLearning() as any;
         const raw: any[] = res?.data?.items || [];
-        const mapped: LearningEntry[] = raw.map((item: any, i: number) => ({
-          id: i + 1,
-          merchant: item.merchant || item.pattern || "Unknown",
-          aiPrediction: item.originalCategory || item.aiPrediction || "Other",
-          userCorrection: item.correctedCategory || item.userCorrection || null,
-          learnedCategory: item.learnedCategory || item.correctedCategory || item.originalCategory || "Other",
-          futureConfidence: Math.round((item.confidence || 0.85) * 100),
-          transactionCount: item.count || item.transactionCount || 1,
-          lastSeen: item.lastSeen || new Date(item.updatedAt || new Date()).toLocaleDateString("en-IN", { month: "short", day: "numeric" }),
-          status: item.userCorrection || item.correctedCategory
+        const mapped: LearningEntry[] = raw.map((item: any, i: number) => {
+          const aiPrediction = item.predictedCategory || item.aiPrediction || item.originalCategory || "Other";
+          const learnedCategory = item.learnedCategory || item.correctedCategory || item.originalCategory || "Other";
+          const userCorrection = item.userCorrection || item.correctedCategory || (item.learnedCategory && item.predictedCategory && item.learnedCategory !== item.predictedCategory ? item.learnedCategory : null);
+          const rawConf = Number(item.confidence) || 90;
+          const futureConfidence = Math.min(100, Math.max(0, Math.round(rawConf > 1 ? rawConf : rawConf * 100)));
+          const status: "learned" | "predicting" | "pending" = (item.status === "learned" || item.status === "predicting" || item.status === "pending")
+            ? item.status
+            : userCorrection
             ? "learned"
-            : (item.confidence || 0) > 0.9
+            : futureConfidence >= 90
             ? "predicting"
-            : "pending",
-        }));
+            : "pending";
+
+          return {
+            id: i + 1,
+            ruleId: item._id || item.id,
+            merchant: item.merchant || item.pattern || "Unknown",
+            aiPrediction,
+            userCorrection,
+            learnedCategory,
+            futureConfidence,
+            transactionCount: item.transactionCount || item.count || 1,
+            lastSeen: item.lastSeen
+              ? new Date(item.lastSeen).toLocaleDateString("en-IN", { month: "short", day: "numeric" })
+              : new Date(item.updatedAt || new Date()).toLocaleDateString("en-IN", { month: "short", day: "numeric" }),
+            status,
+          };
+        });
         setLearningData(mapped);
         if (mapped.length > 0) setSelected(mapped[0]);
       } catch (e) {
@@ -181,8 +206,39 @@ export default function AdaptiveLearning() {
     fetchLearning();
   }, []);
 
+  const handleCorrectRule = async (entry: LearningEntry, newCategory: string) => {
+    if (!entry.ruleId || savingRule) return;
+    setSavingRule(true);
+    setActionError("");
+    try {
+      const res = await api.correctLearningRule(entry.ruleId, newCategory) as any;
+      const updated = res?.data?.item;
+      const nextConf = updated?.confidence ? Math.round(Number(updated.confidence)) : 90;
+      const nextLearned = updated?.learnedCategory || newCategory;
+      const nextPredicted = updated?.predictedCategory || entry.aiPrediction;
+
+      const patchEntry = (item: LearningEntry): LearningEntry => ({
+        ...item,
+        aiPrediction: nextPredicted,
+        learnedCategory: nextLearned,
+        userCorrection: nextLearned !== nextPredicted ? nextLearned : item.userCorrection || nextLearned,
+        futureConfidence: nextConf,
+        status: "learned",
+      });
+
+      setLearningData((prev) =>
+        prev.map((item) => (item.ruleId === entry.ruleId ? patchEntry(item) : item))
+      );
+      setSelected((prev) => (prev && prev.ruleId === entry.ruleId ? patchEntry(prev) : prev));
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Failed to save preference");
+    } finally {
+      setSavingRule(false);
+    }
+  };
+
   const accuracyRate = learningData.length > 0
-    ? Math.round((learningData.filter((e) => e.status === "learned").length / learningData.length) * 100)
+    ? Math.round((learningData.filter((e) => e.status !== "pending").length / learningData.length) * 100)
     : 0;
 
   return (
@@ -245,7 +301,7 @@ export default function AdaptiveLearning() {
           <div>
             {learningData.map((entry) => (
               <div
-                key={entry.id}
+                key={entry.ruleId || entry.id}
                 className="flex items-center justify-between px-4 py-3 border-b cursor-pointer last:border-b-0"
                 style={{
                   borderColor: "var(--border)",
@@ -291,7 +347,7 @@ export default function AdaptiveLearning() {
         {/* Flow detail */}
         {selected && (
         <div className="col-span-2">
-          <LearningFlow entry={selected} />
+          <LearningFlow key={selected.ruleId || selected.id} entry={selected} />
 
           {/* Explanation */}
           <div
@@ -325,11 +381,18 @@ export default function AdaptiveLearning() {
                 Cashlytics predicted "{selected.aiPrediction}" but isn't confident about {selected.merchant}.
                 Correcting this once will train all future transactions.
               </p>
-              <div className="flex gap-2">
-                {["Transport", "Food & Dining", "Services", "Shopping"].map((c) => (
+              {actionError && (
+                <p className="text-xs mb-2" style={{ color: "var(--expense)" }}>
+                  {actionError}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {CORRECTION_CATEGORIES.map((c) => (
                   <button
                     key={c}
-                    className="text-xs px-3 py-1.5 rounded-sm border"
+                    disabled={savingRule}
+                    onClick={() => handleCorrectRule(selected, c)}
+                    className="text-xs px-3 py-1.5 rounded-sm border cursor-pointer disabled:opacity-50"
                     style={{ borderColor: "rgba(245,158,11,0.3)", color: "var(--warning)", background: "rgba(245,158,11,0.06)" }}
                   >
                     {c}

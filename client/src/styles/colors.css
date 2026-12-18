@@ -1,70 +1,74 @@
 /* ==========================================================================
    COLORS (colors.css)
-   Landing Page Color Theory — 60-30-10 Balanced Fintech Design System
-   Matches Landing.tsx: Warm Linen Canvas, Obsidian Black, Electric Lime Accent
+   Adaptive Fintech Design System — Inspired by Modern Neo-Bank Aesthetics
+   Canvas: Crisp Clean Slate Neutral (#F6F7F9)
+   Hero & Dark Layers: Obsidian Charcoal Slate (#121316)
+   Kinetic Accent: High-Voltage Electric Volt Lime (#C8FF2E / #D4F933)
+   Semantic Financials: High-Contrast Emerald (#10B981) & Rose Crimson (#EF4444)
    ========================================================================== */
 :root {
   /* ------------------------------------------------------------------------
-     1. BASE SURFACES (60% Dominant Canvas)
+     1. BASE SURFACES (Dominant Clean Canvas)
      ------------------------------------------------------------------------ */
-  --background: #F7F6F0;            /* Warm editorial linen / off-white (exact match to Landing.tsx) */
-  --foreground: #050505;            /* Pitch obsidian black for maximum legibility */
+  --background: #F6F7F9;            /* Crisp modern fintech neutral canvas */
+  --foreground: #0D0E12;            /* Deep obsidian slate text */
 
   --card: #FFFFFF;                  /* Elevated crisp white card surfaces */
-  --card-foreground: #050505;       /* Text on card surfaces */
+  --card-foreground: #0D0E12;       /* Text on card surfaces */
 
-  --secondary: #EFEFE9;             /* Secondary surface / segmented control track */
-  --secondary-foreground: #383832;  /* Secondary high-emphasis text */
+  --secondary: #EFF1F5;             /* Secondary surface / segmented control track */
+  --secondary-foreground: #1E2128;  /* Secondary high-emphasis text */
 
-  --muted: #EAE9E1;                 /* Subtle muted background / badges */
-  --muted-foreground: #6E6E66;      /* Muted graphite text (exact match to Landing.tsx text-[#6E6E66]) */
+  --muted: #EAEDF2;                 /* Subtle muted background / pills */
+  --muted-foreground: #64748B;      /* Clean slate neutral for metadata & subheads */
 
   /* ------------------------------------------------------------------------
-     2. BRAND & ACCENT (10% Kinetic Accent)
+     2. BRAND & ACCENT (Kinetic High-Voltage Volt & Obsidian)
      ------------------------------------------------------------------------ */
-  --primary: #1E6B37;               /* Refined botanical emerald (readable text & badges on light surfaces) */
-  --primary-foreground: #FFFFFF;    /* Text on primary solid elements */
+  --primary: #0D0E12;               /* Obsidian black primary action buttons */
+  --primary-foreground: #FFFFFF;    /* Crisp white text on primary solid buttons */
+  --primary-hover: #1A1D24;         /* Hover state for primary buttons */
 
-  --accent: #C8FF45;                /* Electric Volt Lime signature (exact match to Landing.tsx #C8FF45) */
-  --accent-foreground: #050505;     /* High-contrast pitch black on electric lime */
-  --accent-hover: #A8E63B;          /* Hover volt shade */
+  --accent: #C8FF2E;                /* Electric Volt Lime signature accent (exact reference match) */
+  --accent-foreground: #0D0E12;     /* Pitch obsidian black on electric lime for maximum legibility */
+  --accent-hover: #B6EC21;          /* Hover volt shade */
 
   /* ------------------------------------------------------------------------
      3. BORDERS & RINGS
      ------------------------------------------------------------------------ */
-  --border: #E2E1D8;                /* Hairline neutral border matching linen canvas */
-  --ring: #050505;                  /* Crisp obsidian focus outline */
+  --border: #E5E7EB;                /* Clean hairline neutral border */
+  --ring: #0D0E12;                  /* Crisp obsidian focus outline */
 
   /* ------------------------------------------------------------------------
      4. NAVIGATION & SIDEBAR (Obsidian Luxury Dark Layer)
      ------------------------------------------------------------------------ */
-  --sidebar: #0A0B09;               /* Obsidian black with 1% warm tone (matches Landing hero/phone frame) */
-  --sidebar-foreground: #A4A49C;    /* Refined silver-gray text (Landing.tsx #A4A49C) */
-  --sidebar-active: #C8FF45;        /* Electric lime active tab pill */
-  --sidebar-active-foreground: #050505; /* Pitch black text on active pill */
-  --header-bg: #0A0B09;             /* Matching obsidian top header */
+  --sidebar: #121316;               /* Obsidian slate charcoal (matches dark credit cards & hero cards) */
+  --sidebar-foreground: #94A3B8;    /* Refined silver-gray text */
+  --sidebar-active: #C8FF2E;        /* Electric lime active tab pill */
+  --sidebar-active-foreground: #0D0E12; /* Pitch black text on active pill */
+  --header-bg: #121316;             /* Matching obsidian top header */
 
   /* ------------------------------------------------------------------------
      5. SEMANTIC FINANCIAL INDICATORS
      ------------------------------------------------------------------------ */
-  --income: #15803D;                /* Positive inflow / credit (accessible green) */
-  --positive: #15803D;              /* Surplus / gains */
-  --expense: #E11D48;               /* Outflow / debits (refined crimson rose) */
-  --negative: #E11D48;              /* Losses / deficits */
-  --warning: #D97706;               /* Amber alerts */
+  --income: #10B981;                /* Positive inflow / credit (vivid accessible emerald) */
+  --positive: #10B981;              /* Surplus / gains */
+  --expense: #EF4444;               /* Outflow / debits (crisp modern rose crimson) */
+  --negative: #EF4444;              /* Losses / deficits */
+  --warning: #F59E0B;               /* Amber alerts */
   --forecast: #0284C7;              /* Predictive intelligence / projections */
-  --ai-color: #7C3AED;              /* Contextual intelligence */
+  --ai-color: #8B5CF6;              /* Contextual intelligence */
 
   /* ------------------------------------------------------------------------
      6. CURATED SPENDING CATEGORY PALETTE (Harmonious & Minimal)
      ------------------------------------------------------------------------ */
-  --cat-food: #D97706;              /* Warm Amber */
+  --cat-food: #F59E0B;              /* Warm Amber */
   --cat-transport: #0284C7;         /* Sky Blue */
-  --cat-shopping: #E11D48;          /* Rose Crimson */
-  --cat-bills: #4F46E5;             /* Deep Indigo */
-  --cat-entertainment: #7C3AED;     /* Violet */
-  --cat-healthcare: #059669;        /* Emerald */
-  --cat-lifestyle: #15803D;         /* Forest */
-  --cat-utilities: #0891B2;         /* Cyan */
-  --cat-other: #71717A;             /* Zinc Slate */
+  --cat-shopping: #EF4444;          /* Rose Crimson */
+  --cat-bills: #6366F1;             /* Deep Indigo */
+  --cat-entertainment: #8B5CF6;     /* Violet */
+  --cat-healthcare: #10B981;        /* Emerald */
+  --cat-lifestyle: #14B8A6;         /* Teal */
+  --cat-utilities: #06B6D4;         /* Cyan */
+  --cat-other: #64748B;             /* Slate */
 }

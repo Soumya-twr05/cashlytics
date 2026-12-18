@@ -1,13 +1,12 @@
 const mlService = require("../services/ml.service");
+const { categorizeTransaction } = require("../services/categorization.service");
 const { success, fail } = require("../utils/response");
 
 /**
  * POST /api/ml/predict-category
  *
- * Proxies the category-prediction request from the browser to the
- * FastAPI ML service.  The frontend never needs to know the ML URL —
- * it calls this Node.js endpoint instead, which already has
- * ML_SERVICE_URL configured via the server environment variable.
+ * Predicts transaction category. Checks user-learned merchant preferences first,
+ * falling back to the FastAPI ML service and heuristic engine.
  */
 async function predictCategory(req, res) {
   const { description, amount } = req.body;
@@ -21,10 +20,25 @@ async function predictCategory(req, res) {
     return fail(res, "amount must be a positive number", 422);
   }
 
-  const result = await mlService.predictCategory(
-    description.trim(),
-    numericAmount
-  );
+  let result = null;
+  try {
+    if (req.userId) {
+      result = await categorizeTransaction(
+        req.userId,
+        description.trim(),
+        numericAmount
+      );
+    }
+  } catch (err) {
+    console.warn("Categorization service preference check failed:", err.message);
+  }
+
+  if (!result) {
+    result = await mlService.predictCategory(
+      description.trim(),
+      numericAmount
+    );
+  }
 
   if (!result) {
     // ML service is down — return a safe fallback so the frontend can still

@@ -5,7 +5,7 @@ import Logo from "./Logo";
 import { useAuth } from "../lib/auth-context";
 
 interface NavItem {
-  id: Page | "bills";
+  id: Page;
   label: string;
   icon: React.ReactNode;
   badge?: string;
@@ -106,16 +106,6 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    id: "bills",
-    label: "Bills & Subscriptions",
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-        <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-      </svg>
-    ),
-  },
-  {
     id: "ai-assistant",
     label: "Ask Cashlytics",
     icon: (
@@ -146,7 +136,6 @@ const PAGE_LABELS: Record<string, string> = {
   analytics: "ANALYTICS",
   budgets: "BUDGETS",
   goals: "GOALS",
-  bills: "BILLS & SUBSCRIPTIONS",
   "ai-assistant": "ASK CASHLYTICS",
   profile: "SETTINGS",
   admin: "ADMIN PANEL",
@@ -344,9 +333,7 @@ export default function Layout({
 
           <div className="space-y-1">
             {NAV_ITEMS.map((item) => {
-              const active =
-                page === item.id ||
-                (item.id === "bills" && page === "bills");
+              const active = page === item.id;
 
               return (
                 <button
@@ -380,8 +367,8 @@ export default function Layout({
                       style={{
                         background: active
                           ? "rgba(5, 5, 5, 0.15)"
-                          : "rgba(200, 255, 69, 0.15)",
-                        color: active ? "#050505" : "#C8FF45",
+                          : "rgba(200, 255, 46, 0.18)",
+                        color: active ? "#050505" : "var(--accent)",
                         fontSize: "9px",
                         letterSpacing: "0.04em",
                       }}
@@ -515,7 +502,7 @@ export default function Layout({
                   fontSize: "12px",
                 }}
               >
-                <span className="w-2 h-2 rounded-full bg-[#C8FF45] live-pulse inline-block" />
+                <span className="w-2 h-2 rounded-full bg-[var(--accent)] live-pulse inline-block" />
                 <span>Real-time Financial Engine · Observing</span>
               </div>
             </div>

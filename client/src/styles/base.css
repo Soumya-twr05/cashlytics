@@ -37,11 +37,11 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D5D4CC;
+  background: #CBD5E1;
   border-radius: 2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #D5D4CC transparent;
+  scrollbar-color: #CBD5E1 transparent;
 }

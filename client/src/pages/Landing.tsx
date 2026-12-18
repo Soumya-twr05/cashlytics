@@ -61,11 +61,10 @@ export default function Landing({ onGetStarted, onSignIn }: LandingProps) {
                   key={item.label}
                   type="button"
                   onClick={() => handleNavClick(item)}
-                  className={`transition-all duration-200 cursor-pointer ${
-                    isActive
+                  className={`transition-all duration-200 cursor-pointer ${isActive
                       ? "text-[#C8FF45] font-semibold"
                       : "text-[#A4A49C] hover:text-[#A8E63B]"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -153,9 +152,8 @@ export default function Landing({ onGetStarted, onSignIn }: LandingProps) {
                   key={item.label}
                   type="button"
                   onClick={() => handleNavClick(item)}
-                  className={`block w-full text-left py-1.5 transition-colors cursor-pointer ${
-                    isActive ? "text-[#C8FF45] font-semibold" : "text-[#A4A49C] hover:text-white"
-                  }`}
+                  className={`block w-full text-left py-1.5 transition-colors cursor-pointer ${isActive ? "text-[#C8FF45] font-semibold" : "text-[#A4A49C] hover:text-white"
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -293,22 +291,20 @@ export default function Landing({ onGetStarted, onSignIn }: LandingProps) {
                   <button
                     type="button"
                     onClick={() => setActiveTab("spending")}
-                    className={`flex-1 py-1.5 rounded-lg text-center transition-all cursor-pointer ${
-                      activeTab === "spending"
+                    className={`flex-1 py-1.5 rounded-lg text-center transition-all cursor-pointer ${activeTab === "spending"
                         ? "bg-[#C8FF45] text-[#050505]"
                         : "text-[#A4A49C] hover:text-white"
-                    }`}
+                      }`}
                   >
                     Spending
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab("income")}
-                    className={`flex-1 py-1.5 rounded-lg text-center transition-all cursor-pointer ${
-                      activeTab === "income"
+                    className={`flex-1 py-1.5 rounded-lg text-center transition-all cursor-pointer ${activeTab === "income"
                         ? "bg-[#C8FF45] text-[#050505]"
                         : "text-[#A4A49C] hover:text-white"
-                    }`}
+                      }`}
                   >
                     Income
                   </button>
@@ -632,7 +628,7 @@ export default function Landing({ onGetStarted, onSignIn }: LandingProps) {
           </div>
         </section>
 
-       
+
         {/* ========================================================= */}
         {/* FINAL CALL TO ACTION                                       */}
         {/* ========================================================= */}

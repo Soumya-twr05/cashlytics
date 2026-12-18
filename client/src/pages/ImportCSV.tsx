@@ -759,6 +759,9 @@ export default function ImportCSV({
 
             category,
 
+            confidence:
+              prediction?.confidence,
+
             type:
               row.type,
 

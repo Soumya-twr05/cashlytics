@@ -31,6 +31,22 @@ const FILTER_TABS = [
   "Education",
   "Investment",
   "Lifestyle",
+  "Transfer",
+  "Other",
+];
+
+const EDITABLE_CATEGORIES = [
+  "Food & Dining",
+  "Groceries",
+  "Transport",
+  "Shopping",
+  "Electronics",
+  "Bills",
+  "Entertainment",
+  "Healthcare",
+  "Education",
+  "Investment",
+  "Lifestyle",
   "Other",
 ];
 
@@ -246,7 +262,7 @@ export default function TransactionsPage() {
 
           amount: Number(item.amount || 0),
 
-          category: normalizeCategory(item.category),
+          category: item.category || "Other",
 
           // Backend calls this "occurredAt".
           date:
@@ -304,6 +320,22 @@ export default function TransactionsPage() {
 
     // Reload the actual MongoDB data after importing.
     await fetchTransactions();
+  };
+
+  const handleRecategorize = async (transactionId: string, newCategory: string) => {
+    if (!transactionId || !newCategory) return;
+    try {
+      await api.recategorizeTransaction(transactionId, newCategory);
+      setTransactions((prev) =>
+        prev.map((t) =>
+          t._id === transactionId || t.id === transactionId
+            ? { ...t, category: newCategory, confidence: 100, verified: true }
+            : t
+        )
+      );
+    } catch (err) {
+      console.error("Failed to recategorize transaction:", err);
+    }
   };
 
   const filtered = transactions.filter((transaction) => {
@@ -601,13 +633,39 @@ export default function TransactionsPage() {
                 </div>
 
                 {/* Category */}
-                <div
-                  className="text-sm"
-                  style={{
-                    color: "var(--foreground)",
-                  }}
-                >
-                  {transaction.category}
+                <div className="text-sm">
+                  <select
+                    value={transaction.category}
+                    onChange={(e) =>
+                      handleRecategorize(
+                        transaction._id || transaction.id || "",
+                        e.target.value
+                      )
+                    }
+                    className="rounded-md border px-2 py-1 text-xs cursor-pointer transition-colors outline-none max-w-[140px]"
+                    style={{
+                      background: "var(--secondary)",
+                      borderColor: "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                    title="Change category to teach Adaptive Learning"
+                  >
+                    <option value={transaction.category} disabled hidden>
+                      {transaction.category}
+                    </option>
+                    {EDITABLE_CATEGORIES.map((cat) => (
+                      <option
+                        key={cat}
+                        value={cat}
+                        style={{
+                          background: "var(--card)",
+                          color: "var(--foreground)",
+                        }}
+                      >
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 {/* Amount */}

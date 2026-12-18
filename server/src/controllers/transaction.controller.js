@@ -1,5 +1,5 @@
 const transactionService = require("../services/transaction.service");
-const { recordCorrection } = require("../services/learning.service");
+const { recordCorrection, recordConfirmation } = require("../services/learning.service");
 const { success, created, fail } = require("../utils/response");
 
 async function list(req, res, next) {
@@ -56,14 +56,14 @@ async function recategorize(req, res, next) {
     if (!existing) return fail(res, "Transaction not found", 404);
     const item = await transactionService.updateTransaction(req.userId, req.params.id, {
       category: req.body.category,
-      confidence: 100,
+      confidence: 1.0,
       verified: true,
     });
     await recordCorrection(req.userId, {
       transactionId: existing.id,
       merchant: existing.merchant,
       fromCategory: existing.category,
-      toCategory: req.body.category,
+      toCategory: item.category,
     });
     return success(res, { item }, "Category learned");
   } catch (err) {
@@ -73,12 +73,19 @@ async function recategorize(req, res, next) {
 
 async function confirm(req, res, next) {
   try {
+    const existing = await transactionService.getTransaction(req.userId, req.params.id);
+    if (!existing) return fail(res, "Transaction not found", 404);
     const item = await transactionService.updateTransaction(req.userId, req.params.id, {
       confirmed: true,
       verified: true,
       stage: "ready",
     });
-    if (!item) return fail(res, "Transaction not found", 404);
+    if (!existing.confirmed) {
+      await recordConfirmation(req.userId, {
+        merchant: item.merchant,
+        category: item.category,
+      });
+    }
     return success(res, { item }, "Confirmed");
   } catch (err) {
     return next(err);

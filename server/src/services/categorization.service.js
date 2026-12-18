@@ -1,6 +1,7 @@
 const { MERCHANT_HINTS, normalizeCategory } = require("../utils/constants");
 const { normalizeMerchant } = require("../utils/fingerprint");
 const MerchantPreference = require("../models/MerchantPreference");
+const User = require("../models/User");
 const mlService = require("./ml.service");
 
 function heuristicCategory(merchant) {
@@ -12,15 +13,24 @@ function heuristicCategory(merchant) {
 
 async function categorizeTransaction(userId, merchant, amount) {
   const name = normalizeMerchant(merchant);
-  
-  // 1. Learned Merchant Preference
-  const pref = await MerchantPreference.findOne({ user: userId, merchant: name });
-  if (pref) {
-    return {
-      category: normalizeCategory(pref.learnedCategory),
-      confidence: (pref.confidence / 100.0) || 0.9,
-      source: "learned",
-    };
+
+  // 1. Learned Merchant Preference (respecting autoCateg preference, ignoring pending rules)
+  if (userId && name) {
+    const user = await User.findById(userId).select("preferences.autoCateg").lean();
+    if (user?.preferences?.autoCateg !== false) {
+      const pref = await MerchantPreference.findOne({
+        user: userId,
+        merchant: name,
+        status: { $in: ["learned", "predicting"] },
+      });
+      if (pref) {
+        return {
+          category: normalizeCategory(pref.learnedCategory),
+          confidence: (pref.confidence / 100.0) || 0.9,
+          source: "learned",
+        };
+      }
+    }
   }
 
   // 2. ML Classifier
@@ -39,4 +49,3 @@ async function categorizeTransaction(userId, merchant, amount) {
 }
 
 module.exports = { categorizeTransaction, heuristicCategory };
-

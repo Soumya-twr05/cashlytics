@@ -29,7 +29,6 @@ export type Page =
   | "analytics"
   | "budgets"
   | "goals"
-  | "bills"
   | "ai-assistant"
   | "learning"
   | "simulator"
@@ -182,9 +181,6 @@ export default function App() {
               }}
             />
           );
-
-        case "bills":
-          return <Budgets />;
 
         case "admin":
           return <AdminDashboard onNavigate={setPage} />;

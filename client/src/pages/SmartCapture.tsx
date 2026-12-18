@@ -1,6 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import * as api from "../lib/api";
 
+const CAPTURE_CATEGORIES = [
+  "Food & Dining",
+  "Groceries",
+  "Transport",
+  "Shopping",
+  "Electronics",
+  "Bills",
+  "Entertainment",
+  "Healthcare",
+  "Education",
+  "Investment",
+  "Lifestyle",
+  "Transfer",
+  "Other",
+];
+
 const PIPELINE_STAGES = [
   "Detected",
   "Understanding",
@@ -205,6 +221,31 @@ export default function SmartCapture() {
   // =========================
   // CONFIRM
   // =========================
+
+  const recategorizeTransaction = async (id: string, newCategory: string) => {
+    try {
+      await api.recategorizeTransaction(id, newCategory);
+      setTxns((previous) =>
+        previous.map((transaction) =>
+          transaction._id === id
+            ? {
+                ...transaction,
+                category: newCategory,
+                confidence: 1,
+                verified: true,
+              }
+            : transaction
+        )
+      );
+    } catch (err) {
+      console.error("Failed to recategorize transaction:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to recategorize transaction"
+      );
+    }
+  };
 
   const confirmTransaction = async (id: string) => {
     try {
@@ -413,15 +454,15 @@ export default function SmartCapture() {
                     height: "32px",
                     background:
                       index < 4
-                        ? "rgba(13,158,126,0.1)"
-                        : "#f0f0ea",
+                        ? "rgba(200, 255, 46, 0.25)"
+                        : "var(--secondary)",
                     border:
                       index < 4
-                        ? "1px solid rgba(13,158,126,0.3)"
+                        ? "1px solid var(--accent)"
                         : "1px solid var(--border)",
                     color:
                       index < 4
-                        ? "var(--primary)"
+                        ? "var(--foreground)"
                         : "var(--muted-foreground)",
                     fontFamily: "var(--font-jetbrains)",
                     fontSize: "11px",
@@ -617,7 +658,7 @@ export default function SmartCapture() {
                   style={{
                     width: "36px",
                     height: "36px",
-                    background: "#f0f0ea",
+                    background: "var(--secondary)",
                     color: "var(--foreground)",
                     fontFamily: "var(--font-jetbrains)",
                     fontSize: "11px",
@@ -695,16 +736,30 @@ export default function SmartCapture() {
 
                 {/* CATEGORY */}
 
-                <div
-                  className="text-xs px-3 py-1.5 rounded-md border"
+                <select
+                  value={transaction.category || "Other"}
+                  onChange={(e) =>
+                    recategorizeTransaction(transaction._id, e.target.value)
+                  }
+                  className="text-xs px-2.5 py-1.5 rounded-md border cursor-pointer outline-none"
                   style={{
                     borderColor: "var(--border)",
                     color: "var(--foreground)",
                     background: "var(--background)",
                   }}
+                  title="Change category to teach Adaptive Learning"
                 >
-                  {transaction.category || "Other"}
-                </div>
+                  {!CAPTURE_CATEGORIES.includes(transaction.category || "Other") && (
+                    <option value={transaction.category || "Other"}>
+                      {transaction.category || "Other"}
+                    </option>
+                  )}
+                  {CAPTURE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
 
                 {/* CONFIDENCE */}
 
@@ -725,7 +780,7 @@ export default function SmartCapture() {
                       style={{
                         width: "60px",
                         height: "4px",
-                        background: "#f0f0ea",
+                        background: "var(--secondary)",
                       }}
                     >
                       <div

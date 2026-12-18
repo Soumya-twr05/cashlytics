@@ -312,6 +312,7 @@ export async function createTransaction(data: {
   description?: string;
   amount: number;
   category?: string;
+  confidence?: number;
   date?: string;
   occurredAt?: string;
   type?: "debit" | "credit";
@@ -330,6 +331,11 @@ export async function createTransaction(data: {
 
   if (data.category) {
     transactionData.category = data.category;
+  }
+
+  if (typeof data.confidence === "number" && Number.isFinite(data.confidence)) {
+    const normalized = data.confidence > 1 ? data.confidence / 100 : data.confidence;
+    transactionData.confidence = Math.min(1, Math.max(0, normalized));
   }
 
   if (data.type) {
@@ -556,6 +562,13 @@ export async function getTrends() {
 export async function getLearning() {
   return request("/intelligence/learning", {
     method: "GET",
+  });
+}
+
+export async function correctLearningRule(id: string, category: string) {
+  return request(`/intelligence/learning/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ category }),
   });
 }
 

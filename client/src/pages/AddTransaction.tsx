@@ -102,6 +102,7 @@ export default function AddTransaction({
   const [type, setType] = useState<"debit" | "credit">("debit");
 
   const [category, setCategory] = useState("");
+  const [aiPredictedCategory, setAiPredictedCategory] = useState("");
 
   const [confidence, setConfidence] = useState<number | null>(null);
 
@@ -142,6 +143,7 @@ export default function AddTransaction({
       numericAmount <= 0
     ) {
       setCategory("");
+      setAiPredictedCategory("");
       setConfidence(null);
 
       setAiMessage(
@@ -214,6 +216,7 @@ export default function AddTransaction({
             : normalizedCategory;
 
         setCategory(finalCategory);
+        setAiPredictedCategory(finalCategory);
 
         setConfidence(prediction.confidence);
 
@@ -413,19 +416,34 @@ export default function AddTransaction({
        * credit = income
        */
 
-      await api.createTransaction({
+      const created = (await api.createTransaction({
         description: cleanDescription,
 
         amount: Math.abs(numericAmount),
 
-        category: finalCategory,
+        category:
+          type === "debit" && aiPredictedCategory && finalCategory !== aiPredictedCategory
+            ? aiPredictedCategory
+            : finalCategory,
+
+        confidence: confidence ?? undefined,
 
         type,
 
         date,
 
         source: "Manual",
-      });
+      })) as any;
+
+      const createdId = created?.data?.item?._id || created?.data?.item?.id;
+      if (
+        createdId &&
+        type === "debit" &&
+        aiPredictedCategory &&
+        finalCategory !== aiPredictedCategory
+      ) {
+        await api.recategorizeTransaction(createdId, finalCategory);
+      }
 
       /*
        * ==========================================================
@@ -823,17 +841,55 @@ export default function AddTransaction({
                   Detected category
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
 
-                  <span
-                    className="font-semibold text-sm"
-                    style={{
-                      color:
-                        "var(--foreground)",
-                    }}
-                  >
-                    {category}
-                  </span>
+                  {type === "debit" ? (
+                    <select
+                      value={category}
+                      onChange={(e) => {
+                        setCategory(e.target.value);
+                        setAiMessage(
+                          `Category set to ${e.target.value}. Cashlytics will learn this preference.`
+                        );
+                      }}
+                      className="font-semibold text-xs px-2 py-1 rounded border cursor-pointer outline-none"
+                      style={{
+                        background: "var(--background)",
+                        borderColor: "var(--border)",
+                        color: "var(--foreground)",
+                      }}
+                    >
+                      {[
+                        "Food & Dining",
+                        "Groceries",
+                        "Transport",
+                        "Shopping",
+                        "Electronics",
+                        "Bills",
+                        "Entertainment",
+                        "Healthcare",
+                        "Education",
+                        "Investment",
+                        "Lifestyle",
+                        "Transfer",
+                        "Other",
+                      ].map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span
+                      className="font-semibold text-sm"
+                      style={{
+                        color:
+                          "var(--foreground)",
+                      }}
+                    >
+                      {category}
+                    </span>
+                  )}
 
                   {confidencePercent !== null && (
                     <span

@@ -1,6 +1,8 @@
 const Transaction = require("../models/Transaction");
+const MerchantPreference = require("../models/MerchantPreference");
 const { findDuplicate } = require("./duplicate.service");
 const { categorizeTransaction } = require("./categorization.service");
+const { recordPredictionUsage, recordLowConfidencePending } = require("./learning.service");
 const { normalizeMerchant } = require("../utils/fingerprint");
 const { normalizeCategory } = require("../utils/constants");
 
@@ -62,6 +64,32 @@ async function createTransaction(userId, input) {
     occurredAt: input.occurredAt || new Date(),
     notes: input.notes,
   });
+
+  if (classified.source === "learned") {
+    await recordPredictionUsage(userId, input.merchant);
+  } else if (input.category) {
+    const pref = await MerchantPreference.findOne({
+      user: userId,
+      merchant: normalizeMerchant(input.merchant),
+      status: { $in: ["learned", "predicting"] },
+    }).lean();
+    if (pref && pref.learnedCategory === doc.category) {
+      await recordPredictionUsage(userId, input.merchant);
+    } else if (!pref && doc.type !== "credit" && doc.confidence < 0.75) {
+      await recordLowConfidencePending(userId, {
+        merchant: input.merchant,
+        predictedCategory: doc.category,
+        confidence: doc.confidence,
+      });
+    }
+  } else if (doc.type !== "credit" && doc.confidence < 0.75) {
+    await recordLowConfidencePending(userId, {
+      merchant: input.merchant,
+      predictedCategory: doc.category,
+      confidence: doc.confidence,
+    });
+  }
+
   return doc;
 }
 

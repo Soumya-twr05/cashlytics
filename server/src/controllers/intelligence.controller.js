@@ -1,6 +1,6 @@
 const { computeHealth, detectAnomalies, getForecast, monthlyTrend, categoryTotals, startOfMonth, endOfMonth, rangeFromPreset } = require("../services/intelligence.service");
-const { listLearning } = require("../services/learning.service");
-const { success } = require("../utils/response");
+const { listLearning, correctLearningRule } = require("../services/learning.service");
+const { success, fail } = require("../utils/response");
 
 async function dashboard(req, res, next) {
   try {
@@ -40,6 +40,16 @@ async function learning(req, res, next) {
   }
 }
 
+async function updateLearning(req, res, next) {
+  try {
+    const item = await correctLearningRule(req.userId, req.params.id, req.body.category);
+    if (!item) return fail(res, "Learning rule not found", 404);
+    return success(res, { item }, "Preference updated");
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function snapshot(req, res, next) {
   try {
     const categories = await categoryTotals(req.userId, startOfMonth(), endOfMonth());
@@ -59,4 +69,4 @@ async function forecast(req, res, next) {
   }
 }
 
-module.exports = { dashboard, anomalies, trends, learning, snapshot, forecast };
+module.exports = { dashboard, anomalies, trends, learning, updateLearning, snapshot, forecast };
