@@ -20,19 +20,19 @@ Cashlytics is an enterprise-grade personal finance intelligence application that
 ## Overview & Highlights
 
 - **Dynamic, User-Specific Intelligence**: Every page is grounded in the active user's actual ledger data, transaction baselines, and goals—no hardcoded placeholders or mock profiles.
-- **AI Financial Assistant**: Conversational agent powered by local LLMs (Ollama) that answers complex spending questions using deterministic context from the user's accounts.
+- **AI Financial Assistant**: Conversational agent powered by Ollama (local) or Groq (cloud) that answers complex spending questions using deterministic context from the user's accounts.
 - **Per-User Chat Persistence**: Assistant conversations are stored in MongoDB and synced with local client cache.
 - **Financial Note & PDF Export**: One-click generation of text notes (`.txt`) and print-ready executive financial reports (`.pdf`) containing monthly recommendations, budget statuses, and conversation transcripts.
 - **What-If Scenario Simulator**: Interactive simulation engine calculating immediate monthly savings, discretionary category adjustments, and goal acceleration milestones based on real transaction baselines.
 - **Adaptive Machine Learning**: Automatic transaction category prediction and anomaly detection with personalized merchant rule learning.
-- **Passwordless OTP Authentication**: Instant, frictionless email OTP login and signup with development mode auto-fill.
+- **Passwordless OTP Authentication**: Instant, frictionless email OTP login and signup with development mode auto-fill, plus Google sign-in.
 
 ---
 
 ## Technology Stack
 
 ### Frontend (`client`)
-- **Framework**: React 18 with TypeScript
+- **Framework**: React 19 with TypeScript
 - **Bundler & Tooling**: Vite 8 / Rolldown
 - **Styling**: Modern dark-mode UI with custom CSS variables, Tailwind utility tokens, and JetBrains Mono typographic accents
 - **Visualizations**: Recharts (dynamic line trends, bar charts, custom gauge SVG indicators)
@@ -48,33 +48,19 @@ Cashlytics is an enterprise-grade personal finance intelligence application that
 ### Machine Learning & AI (`ml`)
 - **Runtime**: Python 3.10+
 - **API Framework**: FastAPI & Uvicorn
-- **AI Engine**: Ollama (local LLM integration) with structured JSON generation
+- **AI Engine**: Ollama (local) or Groq (cloud), called from the Express API, with structured JSON responses
 - **Algorithms**: Scikit-Learn (category prediction, isolation forests / anomaly scoring, linear trend projection)
 
 ---
 
 ## Architecture Overview
 
-```text
-┌────────────────────────────────────────────────────────┐
-│                   Cashlytics Client                    │
-│      (React + Vite + Recharts + Financial UI)          │
-└───────────────┬────────────────────────┬───────────────┘
-                │                        │
-       HTTP / JWT (Port 5001)       HTTP (Port 8000)
-                │                        │
-                ▼                        ▼
-┌──────────────────────────────┐ ┌───────────────────────┐
-│     Node.js Express API      │ │    FastAPI ML API     │
-│   Auth, DB, Ledger, Logic    │ │ Anomaly & Predictions │
-└───────────────┬──────────────┘ └───────────┬───────────┘
-                │                            │
-         Mongoose Driver                     │ Ollama IPC
-                ▼                            ▼
-┌──────────────────────────────┐ ┌───────────────────────┐
-│       MongoDB Database       │ │   Local Ollama LLM    │
-│ Users, Txns, Budgets, Chats  │ │ Grounded Fin Assistant│
-└──────────────────────────────┘ └───────────────────────┘
+```mermaid
+flowchart TD
+  C["Cashlytics Client<br/>React + Vite + Recharts"] -->|HTTP / JWT, port 5001| S["Node.js Express API<br/>Auth, Ledger, Logic"]
+  S --> DB[("MongoDB<br/>Users, Txns, Budgets, Chats")]
+  S -->|port 8000| ML["FastAPI ML API<br/>Categories, Anomalies, Forecasts"]
+  S --> AI["Ollama or Groq<br/>Financial Assistant"]
 ```
 
 ---
@@ -92,6 +78,7 @@ Stores account credentials, profile metadata, and granular notification/AI prefe
   avatar: { type: String },
   onboardingCompleted: { type: Boolean, default: false },
   plan: { type: String, default: "Free" },
+  role: { type: String, enum: ["user", "admin"], default: "user" },
   preferences: {
     emailReports: { type: Boolean, default: true },
     anomalyAlerts: { type: Boolean, default: true },
@@ -135,13 +122,13 @@ Tracks all debit and credit ledger activities with confidence ratings and idempo
   rawDescription: { type: String, trim: true },
   amount: { type: Number, required: true, min: 0 },
   type: { type: String, enum: ["debit", "credit"], default: "debit" },
-  category: { type: String, default: "Other" },
-  method: { type: String, enum: ["UPI", "Card", "NetBanking", "Cash", "Other"], default: "UPI" },
-  source: { type: String, enum: ["Manual", "CSV", "SMS", "OCR"], default: "Manual" },
+  category: { type: String, enum: CATEGORIES, default: "Other" },
+  method: { type: String, enum: ["UPI", "Card", "NEFT", "Auto-pay", "Cash", "Net banking"], default: "UPI" },
+  source: { type: String, enum: ["SMS", "UPI Notification", "Bank feed", "CSV Import", "Manual", "Notification"], default: "Manual" },
   confidence: { type: Number, min: 0.0, max: 1.0, default: 0.8 },
   verified: { type: Boolean, default: false },
   confirmed: { type: Boolean, default: false },
-  stage: { type: String, enum: ["inbox", "review", "ready"], default: "ready" },
+  stage: { type: String, enum: ["detected", "understanding", "categorizing", "duplicate_check", "ready"], default: "ready" },
   fingerprint: { type: String, index: true },
   occurredAt: { type: Date, default: Date.now, index: true },
   notes: { type: String, trim: true },
@@ -171,6 +158,7 @@ Persists all dialogues between the user and the Cashlytics AI assistant.
   user: { type: ObjectId, ref: "User", required: true },
   category: { type: String, required: true },
   amount: { type: Number, required: true, min: 0 },
+  color: { type: String, default: "#10b981" },
   month: { type: String, required: true }, // Format: YYYY-MM
   aiNote: { type: String },
   timestamps: true
@@ -183,6 +171,8 @@ Persists all dialogues between the user and the Cashlytics AI assistant.
   target: { type: Number, required: true, min: 0 },
   current: { type: Number, default: 0 },
   monthly: { type: Number, default: 0 },
+  icon: { type: String },
+  color: { type: String, default: "#10b981" },
   deadline: { type: Date },
   timestamps: true
 }
@@ -195,8 +185,9 @@ Persists all dialogues between the user and the Cashlytics AI assistant.
   codeHash: { type: String, required: true },
   expiresAt: { type: Date, required: true },
   attempts: { type: Number, default: 0 },
+  maxAttempts: { type: Number, default: 3 },
   used: { type: Boolean, default: false },
-  createdAt: { type: Date, default: Date.now, expires: 600 }
+  timestamps: true // TTL index removes records 1 hour after expiresAt
 }
 ```
 
@@ -217,7 +208,7 @@ User enters OTP   ──► POST /api/auth/otp/verify  ──► Account created
 ```
 
 ### 2. Transaction Ingestion & Intelligence Loop
-1. **Creation**: User creates transaction manually, uploads CSV, or parses receipt.
+1. **Creation**: User creates a transaction manually or imports a CSV.
 2. **ML Categorization**: Machine learning microservice predicts category with a confidence score.
 3. **Ledger Update**: MongoDB stores transaction with fingerprint checking for deduplication.
 4. **Metric Calculation**: Instant recalculation of:
@@ -227,17 +218,17 @@ User enters OTP   ──► POST /api/auth/otp/verify  ──► Account created
    - 30-day and 1-year spending trajectory curves
 
 ### 3. AI Assistant & Export Flow
-1. **Context Building**: Backend compiles the user's active income, category totals, recent 20 transactions, budgets, and goals into a deterministic financial context object.
-2. **Inference**: Ollama LLM executes prompt with strict instructions not to hallucinate numbers.
+1. **Context Building**: Backend compiles the user's active income, category totals, up to 20 of this month's transactions, budgets, and goals into a deterministic financial context object.
+2. **Inference**: The LLM (Ollama or Groq) executes prompt with strict instructions not to hallucinate numbers.
 3. **Persistence**: User inquiry and AI response are written to `AssistantMessage` collection.
 4. **Export**:
    - **Text Note**: Downloads `.txt` file with financial summary, monthly suggestions, and chat log.
    - **PDF Report**: Formats print layout and triggers native print/Save as PDF dialog.
 
 ### 4. What-If Financial Simulation Workflow
-1. Fetches real user transactions across discretionary categories (Dining, Shopping, Entertainment, Groceries, Transport).
-2. Computes 30-day baseline spend.
-3. Applies user-selected reduction slider (0% to 50%).
+1. Fetches the current month's debit transactions.
+2. Computes the baseline spend for three scenarios: Shopping, Dining and Commute.
+3. Applies the amount the user selects on a slider, sized to that baseline.
 4. Computes:
    - Monthly & Annual direct cash savings
    - Impact on user-selected financial goal (months shaved off target date)
@@ -252,21 +243,23 @@ User enters OTP   ──► POST /api/auth/otp/verify  ──► Account created
 | **Overview Dashboard** | Real-time financial health gauge, savings rate, 30D/3M/1Y trendlines, category progress. |
 | **AI Financial Assistant** | Personalized financial conversational intelligence with persistent memory and export tools. |
 | **What-If Simulator** | Interactive spending scenario sandbox with concrete goal acceleration timelines. |
-| **Transactions Ledger** | Filterable, sortable transaction table with credit/debit indicators and source badges. |
-| **Smart Capture** | Multi-channel ingestion pipeline for receipts, CSVs, and manual entries. |
+| **Transactions Ledger** | Filterable, searchable transaction table with credit/debit indicators and source badges. |
+| **Smart Capture** | Review queue to confirm or recategorize captured transactions. |
 | **Budgets & Goals** | Category-specific limits with alert thresholds and visual milestone targets. |
 | **Adaptive Learning** | System learns merchant reclassification preferences from user corrections. |
-| **Financial Intelligence** | Anomaly detection alerts, recurring expense identification, and burn rate forecasts. |
+| **Financial Intelligence** | Anomaly detection alerts, spending trends, and burn rate forecasts. |
 
 ---
 
 ## Getting Started & Local Setup
 
 ### Prerequisites
-- Node.js (v18+)
+- Node.js (v22 recommended) and pnpm 10
 - Python (v3.10+)
 - MongoDB running locally on `mongodb://localhost:27017/cashlytics`
 - Ollama (Optional, for local AI generation; deterministic fallbacks provided)
+
+Copy `server/.env.example` to `server/.env` first. It is set up for production, so for local work set `NODE_ENV=development`, `PORT=5001`, a local `MONGO_URI` and `CLIENT_ORIGIN=http://localhost:8443`.
 
 ### 1. Backend Service
 ```bash
@@ -279,9 +272,9 @@ npm run dev
 ### 2. Frontend Application
 ```bash
 cd client
-npm install
-npm run dev
-# Running on http://localhost:5173
+pnpm install
+pnpm dev
+# Running on http://localhost:8443
 ```
 
 ### 3. Machine Learning Microservice
